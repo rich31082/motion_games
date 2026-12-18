@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Motion Games</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #141a3a; color: #fff; font-family: system-ui, sans-serif; }
+      [hidden] { display: none !important; }
+      #game { display: block; width: 100vw; height: 100vh; }
+      #lobby {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 56px;
+        padding: 32px; background: rgba(15, 18, 45, 0.92);
+      }
+      #lobby h1 { margin: 0 0 8px; font-size: 44px; }
+      #lobby ol { margin: 20px 0; padding-left: 24px; font-size: 20px; line-height: 1.7; color: rgba(255, 255, 255, 0.85); }
+      #qr { border-radius: 16px; display: block; }
+      .manual { font-size: 16px; color: rgba(255, 255, 255, 0.65); }
+      #code { font-size: 40px; font-weight: 800; letter-spacing: 0.2em; color: #ffd166; }
+      #url { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+      #notice {
+        position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%);
+        padding: 14px 28px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-size: 22px; white-space: nowrap;
+      }
+      #keys { position: fixed; left: 16px; bottom: 12px; font-size: 14px; color: rgba(255, 255, 255, 0.4); }
+      @media (max-width: 800px) { #lobby { flex-direction: column; gap: 24px; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="lobby" hidden>
+      <canvas id="qr" width="280" height="280"></canvas>
+      <div>
+        <h1>Motion Games</h1>
+        <ol>
+          <li>Scan the code with your phone.</li>
+          <li>Tap <b>Start camera</b> and allow camera access.</li>
+          <li>Prop the phone up next to this screen, facing you.</li>
+          <li>Step back until your arms and hips are in view.</li>
+        </ol>
+        <div class="manual">Room code</div>
+        <div id="code"></div>
+        <div class="manual">or open <span id="url"></span></div>
+      </div>
+    </div>
+
+    <div id="notice" hidden></div>
+    <div id="keys">C: camera setup</div>
+
+    <script type="module" src="/src/host/main.ts"></script>
+  </body>
+</html>

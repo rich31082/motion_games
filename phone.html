@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Motion Games camera</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #0d1030; color: #fff; font-family: system-ui, sans-serif; }
+      [hidden] { display: none !important; }
+      button, input { font: inherit; }
+      button {
+        padding: 16px 32px; border: 0; border-radius: 999px; background: #ffd166; color: #1b1b1b;
+        font-size: 20px; font-weight: 700;
+      }
+      button:disabled { opacity: 0.5; }
+
+      #join { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; }
+      #join label { font-size: 20px; text-align: center; }
+      #room {
+        width: 7em; padding: 12px; border-radius: 12px; border: 2px solid #ffd166; background: transparent; color: #fff;
+        font-size: 36px; font-weight: 800; letter-spacing: 0.2em; text-align: center; text-transform: uppercase;
+      }
+
+      #app { height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+      /* Sized from the camera's shape once it starts, so the overlay lines up with the video. */
+      #stage { position: relative; width: 100vw; aspect-ratio: 3 / 4; max-height: 100dvh; }
+      /* Mirrored, so moving left on the preview is moving left in the room. */
+      #video, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+      #video { object-fit: cover; }
+
+      #top, #bottom { position: fixed; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; text-align: center; }
+      #top { top: env(safe-area-inset-top); }
+      #bottom { bottom: env(safe-area-inset-bottom); }
+      .pill { padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-size: 16px; }
+      #link.ok { color: #7ae582; }
+      .row { display: flex; gap: 12px; }
+      .small { padding: 10px 20px; font-size: 16px; background: rgba(255, 255, 255, 0.85); }
+    </style>
+  </head>
+  <body>
+    <form id="join" hidden>
+      <label for="room">Enter the room code shown on the big screen</label>
+      <input id="room" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      <button type="submit">Join</button>
+    </form>
+
+    <div id="app" hidden>
+      <div id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div id="top">
+        <div id="link" class="pill">Connecting…</div>
+      </div>
+      <div id="bottom">
+        <div id="hint" class="pill">Prop the phone up facing the player, then start.</div>
+        <button id="start">Start camera</button>
+        <div class="row">
+          <button id="flip" class="small" hidden>Switch camera</button>
+          <button id="setup" class="small" hidden>Check position</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/phone/main.ts"></script>
+  </body>
+</html>
