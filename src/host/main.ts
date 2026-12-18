@@ -6,6 +6,9 @@ import { type PhoneMessage, randomRoomCode, ROOM_PATTERN, type ServerMessage } f
 import { assess, Calibration, drawCalibration } from './calibration.ts';
 import { BubblePop } from './games/bubblePop.ts';
 import type { Game, GameInput } from './games/game.ts';
+import { unlockAudio } from './games/veggie/audio/engine.ts';
+import { VeggieSamurai } from './games/veggie/index.ts';
+import { Picker } from './picker.ts';
 import { Player } from './player.ts';
 import { drawBackground, drawHands, drawSkeleton } from './render.ts';
 
@@ -18,8 +21,30 @@ const notice = document.querySelector<HTMLElement>('#notice')!;
 const debug = new URLSearchParams(location.search).has('debug');
 
 const player = new Player();
-const game: Game = new BubblePop();
 let phoneConnected = false;
+
+// The games on offer. The picker shows them; `game` is the one being played, or null while choosing.
+const games: Game[] = [new BubblePop(), new VeggieSamurai()];
+const picker = new Picker([
+  { title: 'Bubble Pop', tagline: 'Touch the bubbles', hue: 150 },
+  { title: 'Veggie Samurai', tagline: 'Slice with your hands', hue: 18 },
+]);
+let game: Game | null = null;
+let suspended = false;
+
+// ?game=veggie (or bubble) skips the picker.
+const wanted = new URLSearchParams(location.search).get('game');
+if (wanted) choose(wanted.startsWith('v') ? 1 : 0);
+
+function choose(index: number): void {
+  game = games[index];
+  suspended = false;
+  game.enter?.();
+}
+
+// Browsers keep a page silent until it is clicked or a key is pressed.
+window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
 
 // Camera setup runs each time a phone joins, and again on request.
 const calibration = new Calibration();
@@ -33,6 +58,7 @@ function startCalibration(): void {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'c' || e.key === 'C') startCalibration();
   else if (mode === 'calibrate' && (e.key === 's' || e.key === 'S' || e.key === 'Escape')) mode = 'play';
+  else if (e.key === 'Escape') game?.togglePause?.();
 });
 
 // ---- Pairing ----
@@ -126,7 +152,8 @@ let last = performance.now();
 
 function frame(now: number): void {
   // After a pause (hidden tab), do not let the game jump ahead by the whole gap.
-  const dt = Math.min((now - last) / 1000, 0.05);
+  // The first frame's timestamp can be earlier than the clock read at start-up, so never let time run backwards.
+  const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
   last = now;
 
   let input: GameInput;
@@ -145,7 +172,13 @@ function frame(now: number): void {
   const unit = input.body?.reach ?? Math.min(width, height) * 0.3;
   let advice = '';
 
-  drawBackground(ctx, width, height);
+  // A game stops being updated during camera setup and while the player is out of view. Tell it, so it can quieten down.
+  const nowSuspended = calibrating || !active;
+  if (game && nowSuspended !== suspended) game.setSuspended?.(nowSuspended);
+  suspended = nowSuspended;
+
+  if (game?.drawBackground && !calibrating) game.drawBackground(ctx, input);
+  else drawBackground(ctx, width, height);
   if (calibrating) {
     // The game waits underneath; a round in progress carries on afterwards.
     const result = assess(player.frame, player.points, input.body);
@@ -154,12 +187,23 @@ function frame(now: number): void {
     drawCalibration(ctx, width, height, player.frame, input.body, result, calibration.progress);
     if (active) drawSkeleton(ctx, player.points, unit);
   } else {
-    // The game waits while the player is out of view, so nobody loses time to a tracking gap.
-    if (active) game.update(dt, input);
     if (!debug && active) drawSkeleton(ctx, player.points, unit);
-    game.draw(ctx, input);
+    if (game) {
+      // The game waits while the player is out of view, so nobody loses time to a tracking gap.
+      if (active) game.update(dt, input);
+      game.draw(ctx, input);
+      if (game.wantsExit) {
+        game.wantsExit = false;
+        game.leave?.();
+        game = null;
+      }
+    } else {
+      const chosen = active ? picker.update(dt, input) : null;
+      picker.draw(ctx, input);
+      if (chosen !== null) choose(chosen);
+    }
   }
-  drawHands(ctx, input.hands, unit * 0.12);
+  if (calibrating || !game?.drawsHands) drawHands(ctx, input.hands, unit * 0.12);
 
   let message = '';
   if (!debug && phoneConnected) {

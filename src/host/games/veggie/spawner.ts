@@ -51,7 +51,9 @@ export class Spawner {
 
     this.wave += 1;
     const rng = this.rng;
-    const count = Math.min(5, 1 + Math.floor(rng() * lerp(1.6, 4.2, d)));
+    // A round opens gently: one at a time, then pairs, before full waves.
+    const most = this.wave <= 2 ? 1 : this.wave <= 4 ? 2 : 5;
+    const count = Math.min(most, 1 + Math.floor(rng() * lerp(1.6, 4.2, d)));
     // The first few waves are all vegetables, so a new player learns to slice before learning to hold back.
     const hazardChance = mode.hazards && this.wave > 3 ? lerp(0.06, 0.22, d) : 0;
     const specialChance = mode.specials.length > 0 && this.wave > 4 ? 0.05 : 0;

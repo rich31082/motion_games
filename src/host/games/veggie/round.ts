@@ -68,7 +68,7 @@ export type RoundEvent =
       /** True when the recipe did not want it (Master Chef). */
       wrong: boolean;
     }
-  | { type: 'hazard'; item: Snapshot; penalty: number }
+  | { type: 'hazard'; item: Snapshot; angle: number; penalty: number }
   | { type: 'miss'; item: Snapshot }
   | { type: 'combo'; count: number; bonus: number; x: number; y: number }
   | { type: 'special'; id: SpecialId; x: number; y: number }
@@ -318,20 +318,20 @@ export class Round {
         const hit = sliceCircle(blade.prevX, blade.prevY, blade.x, blade.y, item.x, item.y, item.r + bladeWidth, fallback);
         if (!hit) continue;
         item.lastStroke = blade.stroke;
-        if (item.spec.kind === 'hazard') this.hitHazard(item, blade);
+        if (item.spec.kind === 'hazard') this.hitHazard(item, blade, hit.angle);
         else this.slice(item, blade, hit.angle, hit.offset, unit);
         if (this.over) return;
       }
     }
   }
 
-  private hitHazard(item: Item, blade: Blade): void {
+  private hitHazard(item: Item, blade: Blade, angle: number): void {
     item.active = false;
     this.chains.break(blade.side);
     this.stats.hazards += 1;
     const penalty = Math.min(this.score, this.mode.hazardPenalty);
     this.score -= penalty;
-    this.events.push({ type: 'hazard', item: snapshot(item), penalty });
+    this.events.push({ type: 'hazard', item: snapshot(item), angle, penalty });
     if (this.mode.lives > 0) this.loseLife();
   }
 
